@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0e113b">
+<title>semesta kita</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10133d;color:#fff1dc;font-family:system-ui,sans-serif}
+main{min-height:100svh;display:grid;place-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 120%,#be6f99 0%,#544387 35%,transparent 65%),linear-gradient(#090e33,#18194d);overflow:hidden}
+i{z-index:0;position:fixed;color:#ffe3b1;animation:shine 2.1s ease-in-out infinite alternate;font-style:normal;pointer-events:none}
+@keyframes shine{0%{opacity:.1;scale:.7}100%{opacity:.95;scale:1.15}}
+svg{width:145px;max-width:40vw;display:block;margin:0 auto 24px;filter:drop-shadow(0 0 15px #ffae8299);animation:up 3s ease-in-out infinite alternate}
+@keyframes up{to{transform:translateY(-9px) rotate(-4deg)}}
+h1{font:400 clamp(31px,6.8vw,53px)/1.15 Georgia,serif;letter-spacing:-.04em;margin:0 auto 18px}
+#hint{font-size:16px;max-width:345px;margin:0 auto;color:#ffe5e1;line-height:1.65}
+progress{margin:28px auto;width:180px;height:5px;border:0;border-radius:8px;background:#ffffff24;accent-color:#ffccd3;overflow:hidden}
+progress::-webkit-progress-bar{background:#ffffff24}progress::-webkit-progress-value{background:#ffccd3;border-radius:8px}
+button{font:inherit;padding:12px 24px;border:0;border-radius:50px;background:#ffd2d6;color:#53213f;margin:25px auto}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head>
+<body><main><div>
+<svg viewBox="0 0 150 116" fill="none" stroke="#ffdbad" stroke-width="2"><g transform="rotate(-6 75 58)"><rect x="22" y="26" width="106" height="72" rx="5" fill="#ffe3cc"/><path d="M23 96L75 52L127 96M23 28L75 69L127 28" stroke="#bf745b"/><path d="M75 79c-37-24-8-40 0-22 9-18 37-2 0 22Z" fill="#cf517b"/></g><path d="M14 10v17M6 18h16M138 78v20M128 88h20M112 3v11M107 8h10"/></svg>
+<h1>semesta kita</h1>
+<p id="hint">sebentar yaa aku lagi siapin sesuatu buat kamu</p><progress max="100" value="1"></progress>
+<button hidden onclick="location.reload()">coba lagi</button>
+</div></main>
+<script>
+for(let i=0;i<68;i++){
+ let s=document.createElement('i');s.textContent='✦';s.style.cssText='top:'+Math.random()*98+'%;left:'+Math.random()*98+'%;font-size:'+(3+Math.random()*11)+'px;animation-delay:-'+Math.random()*4+'s';document.body.append(s)
+}
+window.addEventListener('hashchange',()=>location.reload());
+(async()=>{
+ let hint=document.querySelector('#hint'),meter=document.querySelector('progress'),btn=document.querySelector('button');
+ const fail=(text,retry=false)=>{hint.textContent=text;meter.hidden=true;btn.hidden=!retry};
+ const locked='surat ini terkunci buka link lengkap yang aku kirim yaa';
+ let part=location.hash.slice(1);if(!/^[a-zA-Z0-9_-]{43}$/.test(part))return fail(locked);
+ if(!window.crypto?.subtle||!window.DecompressionStream)return fail('coba buka link lengkapnya di chrome atau safari versi terbaru yaa');
+ try{
+ let raw=Uint8Array.from(atob(part.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+ let res=await fetch('./surat.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+ if(!res.ok)throw Error('network');
+ let size=Number(res.headers.get('content-length'))||13500000;
+ let reader=res.body.getReader(),chunks=[],total=0;
+ while(true){
+  let item=await reader.read();if(item.done)break;
+  chunks.push(item.value);total+=item.value.length;meter.value=Math.min(95,total/size*95)
+ }
+ const bytes=new Uint8Array(await new Blob(chunks).arrayBuffer());chunks=[];
+ const content=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.subarray(12));
+ meter.value=99;
+ const doc=await new Response(new Blob([content]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ document.open();document.write(doc);document.close()
+ }catch(e){if(e.name==='OperationError')fail(locked);else fail('belum bisa kebuka coba cek koneksi kamu yaa',true)}
+})();
+</script></body></html>
